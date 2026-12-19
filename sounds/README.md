@@ -9,16 +9,16 @@
 
 ## Pipeline
 
-`sounds/qoa/make-qoa.sh` converts every original (WAV, FLAC or MP3). Everything runs in float, so there is one rounding to 16 bits, with dither. Per sound:
+`sounds/qoa/make-qoa.sh` converts every original (WAV, FLAC, MP3 or M4A). Everything runs in float, so there is one rounding to 16 bits, with dither. Per sound:
 
-1. Mono, at `RATE`, with the soxr resampler.
+1. Mono, at `RATE`, with the soxr resampler. The seconds before the sound's `Start (s)` in [original/README.md](original/README.md) are cut.
 2. Loops: cut to `LOOP_MAX_S` at most, then the start is crossfaded into the end, so the last sample flows into the first when playback wraps around. Stingers: cut to `STINGER_MAX_S` at most, with a fade-out.
 3. Gain so the true peak is -3 dBFS. The sources are quiet, so this is done before encoding, not in the firmware.
 4. Optional pre-emphasis (`PREEMPHASIS`), then the 16-bit rounding.
 5. QOA encode.
 6. Measure, and write `<name>.info`.
 
-At the end all the sounds and the brown noise are measured together to get their `match_db`.
+At the end each sound is measured against the brown noise to get its `match_db`. The noise is always the reference, so adding a sound never changes the others.
 
 Why these steps: [docs/theory.md](../docs/theory.md) and the requirements in [docs/requirements.md](../docs/requirements.md#milestone-2-audio-samples).
 
@@ -28,7 +28,7 @@ Why these steps: [docs/theory.md](../docs/theory.md) and the requirements in [do
 | --- | --- | --- |
 | `rate_hz` | Sample rate. The firmware plays at this rate. | CMake |
 | `preemphasis` | Pre-emphasis the file was encoded with; the firmware undoes it. 0 is off. | CMake |
-| `match_db` | Base gain, at most 0 dB, that makes the sound as loud to the ear as the others (ISO 532-1). | CMake |
+| `match_db` | Base gain, at most 0 dB, that makes the sound as loud to the ear as the brown noise (ISO 532-1). | CMake |
 | `gain_applied_db` | Gain applied before encoding. | Reference |
 | `integrated_lufs`, `max_short_term_lufs`, `max_momentary_lufs`, `loudness_range_lu`, `true_peak_dbfs` | EBU R128 measurements of the sound as played. | Reference |
 

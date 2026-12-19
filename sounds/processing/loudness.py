@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Perceived-loudness match of sounds, by ISO 532-1 (Zwicker, stationary).
 
-Usage: loudness.py loop:FILE.wav stinger:FILE.wav ...
+Usage: loudness.py noise:FILE.wav loop:FILE.wav stinger:FILE.wav ...
 
 Prints "FILE<TAB>gain in dB" for each file: the gain at which the sound is as
-loud as the quietest of them at its own level. So the gains are never above 0
-dB, and that quietest sound has 0. Playing every sound with its gain makes them
+loud as the brown noise (the `noise` file) at its own level. The gains are never
+above 0 dB, so a sound quieter than the noise keeps 0, and the noise has 0.
+Playing every sound with its gain makes them
 equally loud to the ear, taking the spectrum into account. Unlike LUFS (K-weighting, made
 for speech and music) it models the equal-loudness contours and the masking
 between critical bands, so it ranks brown noise against rain better.
@@ -13,7 +14,7 @@ between critical bands, so it ranks brown noise against rain better.
 The loudness depends on the playback level (low sounds lose bass first), so
 the match is exact at the assumed level and approximate elsewhere.
 
-A loop is steady: its loudness is the median over its 3 s windows. A stinger
+A loop or the noise is steady: its loudness is the median over its 3 s windows. A stinger
 (thunder) is loud briefly: its loudness is that of its loudest 3 s window.
 """
 import sys
@@ -95,7 +96,10 @@ if __name__ == "__main__":
     for arg in sys.argv[1:]:
         kind, path = arg.split(":", 1)
         sounds.append((path, kind, windows(read(path), kind)))
-    target = min(sones(wins, 0.0, kind) for _, kind, wins in sounds)
+    references = [wins for _, kind, wins in sounds if kind == "noise"]
+    if len(references) != 1:
+        raise SystemExit("give exactly one noise:FILE.wav, the loudness reference")
+    target = sones(references[0], 0.0, "noise")
     for path, kind, wins in sounds:
-        # The search step can land just above 0 for the quietest sound.
+        # The search step can land just above 0 for the noise itself.
         print(f"{path}\t{min(0.0, match_gain_db(wins, kind, target)) + 0.0:.1f}")
