@@ -33,7 +33,7 @@ static constexpr int PLAYING_W = 2;
 static constexpr int BAR_RIGHT_MARGIN = PLAYING_W + 3 + Screen::FRAME_MARGIN + Screen::FRAME_LINE;
 
 // The icon of each key, top to bottom.
-static constexpr const Icon* LEGENDS[KEY_COUNT] = {&POWER_ICON, &NOTE_ICON, &WAVES_ICON, &BARS_ICON};
+static constexpr const Icon* LEGENDS[KEY_COUNT] = {&POWER_ICON, &NOTE_ICON, &ANIMATION_ICON, &BARS_ICON};
 
 // A list: the channel name, then one row per filled slot, each a line of text with
 // room for the frame and a gap.

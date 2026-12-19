@@ -64,7 +64,7 @@ Use the display and its input controls. The device must keep working without the
 - The second key (notes icon) shows the [samples](#sample-library-and-selection) page.
 - The display turns off after `LIGHT_TIMEOUT_S` without a press.
 - With the display off, a press only turns it on, showing the volumes page.
-- The third key (waves icon) shows the [animation](#animation) page. It does nothing if that page is already shown.
+- The third key (animation icon) shows the [animation](#animation) page. It does nothing if that page is already shown.
 - The fourth key (bars icon) shows the volumes page. It does nothing if that page is already shown.
 - Volumes and on/off switches (not the master's) MUST both be saved, as in [Volume persistence](#volume-persistence).
 

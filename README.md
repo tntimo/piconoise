@@ -12,7 +12,7 @@ It starts playing as soon as the device is powered.
 
 With the screen, held with the four keys on the left:
 
-<img src="docs/screen.png" alt="The screen: key icons on the left, then a volume bar for the whole mix and one each for brown noise, rain and thunder" width="240"> <img src="docs/screen-animation.png" alt="The animation page: four bars for the wobble and the fade" width="240">
+<img src="docs/screen-mixer.png" alt="The screen: key icons on the left, then a volume bar for the whole mix and one each for brown noise, rain and thunder" width="240"> <img src="docs/screen-animation.png" alt="The animation page: four bars for the wobble and the fade" width="240"> <img src="docs/screen-samples.png" alt="The samples page: a list of rain sounds and a list of thunder sounds, the chosen ones filled green, one framed" width="240">
 
 | Control | Action |
 | --- | --- |
@@ -20,7 +20,7 @@ With the screen, held with the four keys on the left:
 | Joystick up / down | Change its volume (hold to repeat) |
 | Top key (power icon) | Switch it off or on |
 | Second key (notes icon) | Show the samples page |
-| Third key (waves icon) | Show the animation page |
+| Third key (animation icon) | Show the animation page |
 | Fourth key (bars icon) | Show the volumes page |
 
 The display turns off when idle. Press any key or the joystick to wake it, on the volumes page.
