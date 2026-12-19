@@ -7,7 +7,7 @@ Each milestone is specified in [requirements.md](requirements.md).
 Milestone 2 is built and heard on the device (levels still being tuned by ear). Milestone 3 runs on the device:
 
 - Brown noise, a rain loop and random thunder are mixed and sent to the Pico-Audio board over I2S (PIO, pins in [hardware.md](hardware.md#pins-and-breadboard-wiring)). The output rate is the samples' rate, so nothing is resampled. The I2S slots are wide enough to keep the bit clock inside the DAC's range (see [i2s.pio](../src/i2s.pio)).
-- The samples are QOA files decoded one frame at a time, from the [sample library](requirements.md#sample-library-and-selection) in flash, chosen on the samples page. Tried on the device. Their rate, pre-emphasis and level come from the `.info` files (CMake reads them).
+- The samples are QOA files decoded one frame at a time, from the [sample library](requirements.md#sample-library-and-selection) in flash, chosen on the samples page. Their rate, pre-emphasis and level come from the `.info` files (CMake reads them).
 - Sample prep normalizes in float before encoding. The sources (both samples and the noise) are leveled by ISO 532-1 perceived loudness, not peak. Background: [theory.md](theory.md).
 - DMA plays a ring buffer, so decoding and the BOOTSEL read do not interrupt the audio.
 - Volume is a set of levels plus mute, evenly spaced in dB. The whole mix and each channel have a level and an on/off switch. Range tuned against the [volume reference](hardware.md#volume-reference).
@@ -38,7 +38,7 @@ Milestone 1 is done. Not done: gray noise.
 
 ## Sounds
 
-[sounds/](../sounds/README.md) holds the originals and the script that converts them to QOA. Each original becomes a QOA file with the same name; a loop is cut to its maximum length. The firmware uses the files named in `CMakeLists.txt`. The rain `483114` (`WINDOW`) sounded like pure noise through QOA: it is in the library to compare, not the default.
+[sounds/](../sounds/README.md) holds the originals and the script that converts them to QOA. Each original becomes a QOA file with the same name; a loop is cut to its maximum length. The firmware uses the files named in `CMakeLists.txt`. The rain `483114` (`WINDOW`) sounds like pure noise through QOA.
 
 ## Later
 
