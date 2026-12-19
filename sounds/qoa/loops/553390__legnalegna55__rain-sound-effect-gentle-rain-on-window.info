@@ -1,9 +1,9 @@
 rate_hz=22050
 preemphasis=0
 gain_applied_db=12.80
-integrated_lufs=-26.1
+integrated_lufs=-26.0
 max_short_term_lufs=-24.5
 max_momentary_lufs=-23.1
-loudness_range_lu=2.2
+loudness_range_lu=2.1
 true_peak_dbfs=-3.0
-match_db=-6.2
+match_db=-6.4

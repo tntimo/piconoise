@@ -160,7 +160,9 @@ endfunction()
 
 add_sound(GENTLE ${SOUNDS}/loops/553390__legnalegna55__rain-sound-effect-gentle-rain-on-window.qoa)
 add_sound(WINDOW ${SOUNDS}/loops/483114__karinalarasart__by-the-window-rain.qoa)
+add_sound(LEAVES ${SOUNDS}/loops/671244__damascus8__rain-on-leaves.qoa)
 add_sound(RUMBLE ${SOUNDS}/stingers/744723__emulius__thunder-08.qoa)
+add_sound(TWIN ${SOUNDS}/stingers/868706__harrypanot_production__rich-sound-of-thunder.qoa)
 
 # A slot without a sample is marked empty, so flashing removes what it held.
 foreach(kind LOOP STINGER)
