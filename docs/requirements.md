@@ -42,7 +42,7 @@ Mix QOA-encoded samples from flash with the generated noise.
 - Sample preparation: `sounds/qoa/make-qoa.sh`, steps in [sounds/README.md](../sounds/README.md). The gain is applied before encoding, not in the firmware.
 - Playback rate: the rate of the samples (`rate_hz` in their `.info` file). Nothing is resampled at playback.
 - Pre-emphasis: optional, off by default (`PREEMPHASIS` in the script, undone by the firmware).
-- Level matching: every source has a base gain `match_db`, applied before the volume control, so the sources sound equally loud. The samples have it in their `.info` file, the generated brown noise in `sounds/noise.info`. The mixer MUST use it. It is computed by `sounds/processing/loudness.py` (ISO 532-1). No base gain is above 0 dB, and the build checks it. Each source also has a manual level in `tuning.h`. A soft limiter on the sum handles peaks that add up. Background: [theory.md](theory.md).
+- Level matching: every source has a base gain `match_db`, applied before the volume control, so the sources sound equally loud: the brown noise is the reference. The samples have it in their `.info` file, the generated brown noise in `sounds/noise.info`. The mixer MUST use it. It is computed by `sounds/processing/loudness.py` (ISO 532-1). No base gain is above 0 dB, and the build checks it. Each source also has a manual level in `tuning.h`. A soft limiter on the sum handles peaks that add up. Background: [theory.md](theory.md).
 - The `MASTER VOLUME` control applies to the mixed output.
 
 ### Audio buffering

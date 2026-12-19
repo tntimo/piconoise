@@ -10,7 +10,8 @@
 #
 # Everything up to the last step runs in float, so only one rounding to 16 bits
 # happens. Steps per file (the loop seam only for loops, not stingers):
-#   1. Mono, RATE, float (soxr resampler).
+#   1. Mono, RATE, float (soxr resampler), without the seconds before Start (s)
+#      in the table of ../original/README.md.
 #   2. Loop seam: the first FADE seconds are crossfaded into the end, so the
 #      last sample flows into the first one when playback wraps around.
 #   3. Gain so the true peak is PEAK_DBFS.
@@ -18,8 +19,8 @@
 #   5. QOA encode.
 #   6. <name>.info: rate, pre-emphasis and the level of the sound as the
 #      firmware plays it (after de-emphasis), see docs/requirements.md.
-# Last, match_db of every sound and of the firmware's brown noise (sounds/noise.info)
-# is measured together, so they are comparable.
+# Last, match_db of every sound is measured against the firmware's brown noise
+# (sounds/noise.info), the loudness reference.
 set -euo pipefail
 
 # Mono at RATE is the format picked in docs/requirements.md. The firmware plays
@@ -85,11 +86,21 @@ max_of() {
 convert() {
     local dir=$1 loop=$2 out=$here${1#"$src"}
     mkdir -p "$out"
-    for f in "$dir"/*.wav "$dir"/*.flac "$dir"/*.mp3; do
+    for f in "$dir"/*.wav "$dir"/*.flac "$dir"/*.mp3 "$dir"/*.m4a; do
         [ -e "$f" ] || continue
         name=$(basename "${f%.*}")
         master=$tmp/$name.master.wav
         ff -i "$f" -af "aresample=resampler=soxr:precision=28:osr=$RATE" -ac 1 -c:a pcm_f32le "$master"
+        # Start (s) column of the license table: what comes before is cut.
+        start=$(awk -F'|' -v f="$(basename "$f")" 'index($3, f) {gsub(/ /, "", $4); print $4}' "$src/README.md")
+        if [ -z "$start" ]; then
+            echo "$name: no row in sounds/original/README.md" >&2
+            exit 1
+        fi
+        if [ "$start" != 0 ]; then
+            ff -i "$master" -af "atrim=start=$start,asetpts=PTS-STARTPTS" -c:a pcm_f32le "$tmp/start.wav"
+            mv "$tmp/start.wav" "$master"
+        fi
         if [ "$loop" = 1 ]; then
             # Output = input[FADE..LOOP_MAX_S+FADE] crossfaded into input[0..FADE].
             # qsin is equal-power, right for uncorrelated noise like rain.
@@ -157,11 +168,11 @@ convert "$src/stingers" 0
 g++ -O2 -o "$tools/noise-pcm" "$proc/noise-pcm.cpp" "$here/../../src/noise.cpp"
 noise=$tmp/noise.wav
 "$tools/noise-pcm" "$RATE" 60 | ff -f s16le -ar "$RATE" -ac 1 -i - -c:a pcm_s16le "$noise"
-match_args+=("loop:$noise")
+match_args+=("noise:$noise")
 info_of[$noise]=$here/../noise.info
 echo "rate_hz=$RATE" > "$here/../noise.info"
 
-# match_db: the gain that makes each sound as loud to the ear as the others.
+# match_db: the gain that makes each sound as loud to the ear as the brown noise.
 while IFS=$'\t' read -r wav gain; do
     echo "match_db=$gain" >> "${info_of[$wav]}"
 done < <("$python" "$proc/loudness.py" "${match_args[@]}")
