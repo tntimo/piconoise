@@ -28,13 +28,13 @@ set(PICO_BOARD pico2 CACHE STRING "Board type")
 # Pull in Raspberry Pi Pico SDK (must be before project)
 include(pico_sdk_import.cmake)
 
-project(pinoise C CXX ASM)
+project(piconoise C CXX ASM)
 
 # Initialise the Raspberry Pi Pico SDK
 pico_sdk_init()
 
-add_executable(pinoise
-        src/pinoise.cpp
+add_executable(piconoise
+        src/piconoise.cpp
         src/bootsel.cpp
         src/controls.cpp
         src/i2s_out.cpp
@@ -192,11 +192,11 @@ add_custom_target(library ALL DEPENDS ${LIBRARY_ELF})
 set(FIRMWARE_CHECK ${CMAKE_CURRENT_BINARY_DIR}/firmware_size.ld)
 file(GENERATE OUTPUT ${FIRMWARE_CHECK} CONTENT
     "ASSERT(__flash_binary_end <= ${library_start}, \"the firmware reaches the sample library\")\n")
-target_link_options(pinoise PRIVATE ${FIRMWARE_CHECK})
-set_property(TARGET pinoise APPEND PROPERTY LINK_DEPENDS ${FIRMWARE_CHECK})
+target_link_options(piconoise PRIVATE ${FIRMWARE_CHECK})
+set_property(TARGET piconoise APPEND PROPERTY LINK_DEPENDS ${FIRMWARE_CHECK})
 
 target_compile_definitions(
-    pinoise PRIVATE
+    piconoise PRIVATE
     SAMPLE_RATE_HZ=${SAMPLE_RATE_HZ}
     NOISE_MATCH_DB=${noise_match}
     LOOP_OFFSET=${LOOP_OFFSET}
@@ -212,29 +212,29 @@ target_compile_definitions(
     PICO_FLASH_ASSUME_CORE1_SAFE=1 # core 1 is never started
 )
 
-pico_set_program_name(pinoise "pinoise")
-pico_set_program_version(pinoise "0.1")
+pico_set_program_name(piconoise "piconoise")
+pico_set_program_version(piconoise "0.1")
 
 # Generate PIO header
-pico_generate_pio_header(pinoise ${CMAKE_CURRENT_LIST_DIR}/src/i2s.pio)
+pico_generate_pio_header(piconoise ${CMAKE_CURRENT_LIST_DIR}/src/i2s.pio)
 
 # Modify the below lines to enable/disable output over UART/USB
-pico_enable_stdio_uart(pinoise 0)
-pico_enable_stdio_usb(pinoise 1)
+pico_enable_stdio_uart(piconoise 0)
+pico_enable_stdio_usb(piconoise 1)
 
 # Add the standard library to the build
-target_link_libraries(pinoise
+target_link_libraries(piconoise
         pico_stdlib)
 
 # Add the standard include files to the build
-target_include_directories(pinoise PRIVATE
+target_include_directories(piconoise PRIVATE
         ${CMAKE_CURRENT_LIST_DIR}/src
         ${CMAKE_CURRENT_BINARY_DIR}/generated
         ${CMAKE_CURRENT_LIST_DIR}/third_party/qoa
 )
 
 # Add any user requested libraries
-target_link_libraries(pinoise 
+target_link_libraries(piconoise
         hardware_pio
         hardware_clocks
         hardware_dma
@@ -245,5 +245,5 @@ target_link_libraries(pinoise
         pico_flash
         )
 
-pico_add_extra_outputs(pinoise)
+pico_add_extra_outputs(piconoise)
 

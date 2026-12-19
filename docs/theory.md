@@ -1,6 +1,6 @@
 # Theory
 
-The audio facts behind pinoise: rate, bit depth, codec, loudness, looping. Only what applies to this device: mono, 22.05 kHz, QOA from flash, a small speaker, quiet bedtime levels.
+The audio facts behind piconoise: rate, bit depth, codec, loudness, looping. Only what applies to this device: mono, 22.05 kHz, QOA from flash, a small speaker, quiet bedtime levels.
 
 Figures about "the rain" were measured on the first 20 s of `483114__karinalarasart__by-the-window-rain.wav`, mixed to mono, resampled to 22.05 kHz with scipy and encoded with `qoaconv` with plain rounding.
 ## Nomenclature

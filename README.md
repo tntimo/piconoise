@@ -1,4 +1,4 @@
-# pinoise
+# piconoise
 
 A bedside noise generator for tinnitus. Built from a Raspberry Pi Pico 2 and Waveshare boards.
 
@@ -68,7 +68,7 @@ Parts and wiring: [docs/hardware.md](docs/hardware.md).
 Requires the [Raspberry Pi Pico SDK](https://www.raspberrypi.com/documentation/microcontrollers/c_sdk.html) and CMake.
 
 1. Open the folder in VS Code with the Raspberry Pi Pico extension and build, or run CMake with `PICO_SDK_PATH` set.
-2. For a new Pico, hold BOOTSEL while plugging it into USB and copy `build/pinoise.uf2` to the drive that appears.
+2. For a new Pico, hold BOOTSEL while plugging it into USB and copy `build/piconoise.uf2` to the drive that appears.
 3. Run the VS Code task "Flash Samples" (or `picotool load -u -f build/library.elf`).
 
 Later, flash code changes with "Run Project" and sample changes with "Flash Samples".

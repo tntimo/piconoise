@@ -5,7 +5,7 @@
 #include "pico/stdlib.h"
 
 // Ring size, a power of two for the DMA wrap. 8192 frames (32 KB) is the DMA's
-// largest, needed for ERASE_QUEUE_FRAMES (pinoise.cpp).
+// largest, needed for ERASE_QUEUE_FRAMES (piconoise.cpp).
 static constexpr uint32_t RING_FRAMES_LOG2 = 13;
 static constexpr uint32_t RING_FRAMES = 1u << RING_FRAMES_LOG2;
 
