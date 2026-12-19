@@ -7,11 +7,11 @@ This is a collection: it can hold more files than the firmware uses, to compare 
 
 Each file needs a row below with its license and the source page that proves it.
 
-- The license must allow redistribution and modification: the sounds are resampled, crossfaded and embedded in the firmware, so NoDerivatives licenses are out.
+- The license must allow redistribution and modification: the sounds are resampled, crossfaded and flashed to the device, so NoDerivatives licenses are out.
 - Licenses that require attribution (CC-BY) are listed with the author and must be credited in the project.
 
-| File | Source URL | Author | License |
-| --- | --- | --- | --- |
-| `loops/483114__karinalarasart__by-the-window-rain.wav` | https://freesound.org/people/karinalarasart/sounds/483114/ | karinalarasart | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) |
-| `loops/553390__legnalegna55__rain-sound-effect-gentle-rain-on-window.mp3` | https://freesound.org/people/Legnalegna55/sounds/553390/ | Legnalegna55 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) |
-| `stingers/744723__emulius__thunder-08.wav` | https://freesound.org/people/Emulius/sounds/744723/ | Emulius | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) |
+| Short name | File | Source URL | Author | License |
+| --- | --- | --- | --- | --- |
+| `WINDOW` | `loops/483114__karinalarasart__by-the-window-rain.wav` | https://freesound.org/people/karinalarasart/sounds/483114/ | karinalarasart | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) |
+| `GENTLE` | `loops/553390__legnalegna55__rain-sound-effect-gentle-rain-on-window.mp3` | https://freesound.org/people/Legnalegna55/sounds/553390/ | Legnalegna55 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) |
+| `RUMBLE` | `stingers/744723__emulius__thunder-08.wav` | https://freesound.org/people/Emulius/sounds/744723/ | Emulius | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) |

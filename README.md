@@ -19,11 +19,15 @@ With the screen, held with the four keys on the left:
 | Joystick left / right | Select the whole mix (`MASTER VOLUME`) or a channel |
 | Joystick up / down | Change its volume (hold to repeat) |
 | Top key (power icon) | Switch it off or on |
-| Second key (bulb icon) | Turn the display off |
+| Second key (notes icon) | Show the samples page |
 | Third key (waves icon) | Show the animation page |
 | Fourth key (bars icon) | Show the volumes page |
 
-The display also turns off when idle. Press any key or the joystick to wake it, on the volumes page.
+The display turns off when idle. Press any key or the joystick to wake it, on the volumes page.
+
+### Samples
+
+Pick the rain and the thunder sound. Left / right selects the list, up / down plays a sample on its own, and the top key (tick icon) keeps it. The chosen one is filled green. Leaving the page brings the mix back.
 
 ### Animation
 
@@ -47,6 +51,7 @@ Work in progress, see the [plan](docs/plan.md).
 - Brown noise, a rain loop and random thunder, mixed.
 - A volume and an on/off switch for the whole mix and for each channel.
 - Animation: a wobble of the channels and a fade after switching on.
+- A choice of rain loops and thunder samples, flashed apart from the firmware.
 - Settings remembered across power cycles.
 - Optional screen and joystick, with automatic display off.
 
@@ -63,7 +68,9 @@ Parts and wiring: [docs/hardware.md](docs/hardware.md).
 Requires the [Raspberry Pi Pico SDK](https://www.raspberrypi.com/documentation/microcontrollers/c_sdk.html) and CMake.
 
 1. Open the folder in VS Code with the Raspberry Pi Pico extension and build, or run CMake with `PICO_SDK_PATH` set.
-2. Hold BOOTSEL while plugging the Pico into USB.
-3. Copy `build/pinoise.uf2` to the drive that appears.
+2. For a new Pico, hold BOOTSEL while plugging it into USB and copy `build/pinoise.uf2` to the drive that appears.
+3. Run the VS Code task "Flash Samples" (or `picotool load -u -f build/library.elf`).
+
+Later, flash code changes with "Run Project" and sample changes with "Flash Samples".
 
 To change or add sounds, see [sounds/README.md](sounds/README.md). Default volumes are in [tuning.h](src/tuning.h).

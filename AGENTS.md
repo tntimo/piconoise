@@ -19,7 +19,7 @@ Keep code and comments short, concise and human readable. No title for a single 
 Update the docs whenever things change.
 
 - `docs/datasheets/`: we already have the Pico 2 and RP2350 datasheets. Read those; don't fetch them from the web.
-- `docs/plan.md`: record what is implemented and any new planned work.
+- `docs/plan.md`: record what is implemented and any new planned work, in a few lines each. It is a status summary, not a journal: no dates, no test results, no history.
 - `README.md`: follow the rules below.
 
 ## README

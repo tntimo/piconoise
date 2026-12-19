@@ -66,10 +66,11 @@ void Mixer::mix(uint32_t* out, uint32_t n) {
     animate(n);
     for (uint32_t i = 0; i < source_count_; ++i) {
         Source& s = *sources_[i];
-        int32_t gain = s.gain_at(s.level() + wobble_levels(i));
+        int32_t gain = !previewed_ ? s.gain_at(s.level() + wobble_levels(i))
+            : &s == previewed_ ? s.level_gain(s.level()) : 0;
         if (gain != 0) s.add_to(sum_, n, gain);
     }
-    int32_t master = master_.gain_at(master_.level() - fade_levels());
+    int32_t master = previewed_ ? master_.gain() : master_.gain_at(master_.level() - fade_levels());
     for (uint32_t i = 0; i < n; ++i) {
         uint16_t s = (uint16_t)scale(soft_limit(sum_[i]), master);
         out[i] = ((uint32_t)s << 16) | s;

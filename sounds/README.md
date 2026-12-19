@@ -12,7 +12,7 @@
 `sounds/qoa/make-qoa.sh` converts every original (WAV, FLAC or MP3). Everything runs in float, so there is one rounding to 16 bits, with dither. Per sound:
 
 1. Mono, at `RATE`, with the soxr resampler.
-2. Loops only: cut to 60 s at most, then the first 2 s are crossfaded into the end, so the last sample flows into the first when playback wraps around.
+2. Loops: cut to `LOOP_MAX_S` at most, then the start is crossfaded into the end, so the last sample flows into the first when playback wraps around. Stingers: cut to `STINGER_MAX_S` at most, with a fade-out.
 3. Gain so the true peak is -3 dBFS. The sources are quiet, so this is done before encoding, not in the firmware.
 4. Optional pre-emphasis (`PREEMPHASIS`), then the 16-bit rounding.
 5. QOA encode.
@@ -32,12 +32,16 @@ Why these steps: [docs/theory.md](../docs/theory.md) and the requirements in [do
 | `gain_applied_db` | Gain applied before encoding. | Reference |
 | `integrated_lufs`, `max_short_term_lufs`, `max_momentary_lufs`, `loudness_range_lu`, `true_peak_dbfs` | EBU R128 measurements of the sound as played. | Reference |
 
-CMake reads the used fields into one constant per sample in the firmware (`add_sound` in `CMakeLists.txt`). A sample is a loop or a stinger by its folder under `qoa/`. The `.info` files are generated: do not edit them.
+A sample is a loop or a stinger by its folder under `qoa/`. The `.info` files are generated: do not edit them.
 
-To add a sound:
+## The sample library
 
-1. Add an `add_sound(NAME file)` line in `CMakeLists.txt`.
-2. Add `NAME` to the loops or stingers list in `tuning.h`.
+The samples live in fixed flash slots, apart from the firmware. `add_sound(NAME file)` in `CMakeLists.txt` puts a sample in the next slot of its kind, with the used `.info` fields. `NAME` is what the screen shows. The build writes `build/library.elf`.
+
+To add or change a sound:
+
+1. Add or edit its `add_sound` line. Add new ones after the others of their kind: the saved choice is the slot number.
+2. Run the VS Code task "Flash Samples". It writes only the flash sectors that changed.
 
 ## Running it
 

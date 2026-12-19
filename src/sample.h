@@ -8,22 +8,30 @@
 // crossfaded in the file.
 class Sample {
 public:
-    // preemphasis is the coefficient the file was encoded with (make-qoa.sh, 0 is
-    // none); playing undoes it, which also lowers the codec noise in the highs.
+    // Silent until a file is loaded.
     Sample(
-        const uint8_t* begin,
-        const uint8_t* end,
         bool loop,
-        uint32_t output_rate,
-        float preemphasis
+        uint32_t output_rate
     )
-        : data_(begin), size_(end - begin), loop_(loop),
-          deemphasis_((int32_t)(preemphasis * GAIN_ONE)) {
-        header_size_ = qoa_decode_header(data_, size_, &desc_);
+        : loop_(loop), output_rate_(output_rate) {}
+
+    // Takes another file, stopped. preemphasis is the coefficient it was encoded
+    // with (make-qoa.sh, 0 is none); playing undoes it, which also lowers the codec
+    // noise in the highs.
+    void load(
+        const uint8_t* data,
+        uint32_t size,
+        float preemphasis
+    ) {
+        data_ = data;
+        size_ = size;
+        deemphasis_ = (int32_t)(preemphasis * GAIN_ONE);
+        header_size_ = size ? qoa_decode_header(data_, size_, &desc_) : 0;
         // A file that is invalid, not mono or not at the output rate stays silent.
-        if (header_size_ == 0 || desc_.channels != 1 || desc_.samplerate != output_rate) {
+        if (header_size_ == 0 || desc_.channels != 1 || desc_.samplerate != output_rate_) {
             size_ = 0;
         }
+        active_ = false;
     }
 
     bool active() const { return active_; }
@@ -68,10 +76,11 @@ private:
         return buf_[idx_++];
     }
 
-    const uint8_t* data_;
-    uint32_t size_;
-    bool loop_;
-    int32_t deemphasis_; // the filter coefficient, on the gain scale (GAIN_ONE is 1)
+    const uint8_t* data_ = nullptr;
+    uint32_t size_ = 0;
+    const bool loop_;
+    const uint32_t output_rate_;
+    int32_t deemphasis_ = 0; // the filter coefficient, on the gain scale (GAIN_ONE is 1)
     qoa_desc desc_;
     uint32_t header_size_ = 0;
     uint32_t pos_ = 0; // file offset of the next frame

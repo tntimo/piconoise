@@ -20,8 +20,8 @@ static constexpr int VOLUME_LEVEL = 50;
 static constexpr float VOLUME_MIN_DB = -18.0f;
 
 // The channels of the mix, one line each. The three lists together hold at most
-// Screen::MAX_BARS - 1 channels. The names are the generators in channels.h and
-// the samples in CMakeLists.txt (add_sound).
+// Screen::MAX_BARS - 1 channels. The generators are in channels.h. A loop or
+// stinger channel plays a sample of its kind, chosen on the screen.
 //
 // level: starting volume level of the channel, a manual gain on top of its base
 // gain (the measured match_db, see "Level matching" in docs/requirements.md).
@@ -33,16 +33,16 @@ static constexpr FunctionChannel FUNCTIONS[] = {
 
 // Loops play all the time.
 static constexpr LoopChannel LOOPS[] = {
-    // sample, level
-    {RAIN, 60},
+    // name, level
+    {"RAIN", 60},
 };
 
 // A stinger plays once, at a random time between its min and max gap after the
 // previous play ended (or after power-up). The gaps are in seconds, min at most
 // max, both within the 16-bit range of gap_frames() in mixer.h.
 static constexpr StingerChannel STINGERS[] = {
-    // sample, level, min gap, max gap
-    {THUNDER, 56, 30, 90},
+    // name, level, min gap, max gap
+    {"THUNDER", 56, 30, 90},
 };
 
 // Animation: starting values of its four bars. The wobble and the fade work on

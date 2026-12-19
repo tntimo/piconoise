@@ -1,4 +1,4 @@
-// Saves the fader values and switches in flash (see "Volume persistence" in
+// Saves the fader values and switches and the chosen samples in flash (see "Volume persistence" in
 // docs/requirements.md). Records fill two sectors in turn, so a valid one
 // survives a power cut.
 #pragma once
@@ -13,10 +13,12 @@ public:
     static constexpr uint32_t SECTORS = 2;
 
     // Chosen so that a Record divides a flash page.
-    static constexpr uint32_t MAX_FADERS = 26;
+    static constexpr uint32_t MAX_FADERS = 24;
+    static constexpr uint32_t MAX_CHOICES = 4;
     static_assert(MAX_FADERS <= 32, "State::off has one bit per fader");
 
-    // Restores the saved settings. The mixer has at most MAX_FADERS faders.
+    // Restores the saved settings. The mixer has at most MAX_FADERS faders and
+    // MAX_CHOICES sample sources.
     Settings(
         Mixer& mixer,
         uint32_t rate
@@ -35,6 +37,7 @@ private:
     // changed range keeps the setting.
     struct State {
         uint16_t values[MAX_FADERS];
+        uint8_t slots[MAX_CHOICES]; // the chosen slot of each sample source
         uint32_t off; // bit i set: fader i is off
         bool operator==(const State& o) const { return memcmp(this, &o, sizeof(State)) == 0; }
     };

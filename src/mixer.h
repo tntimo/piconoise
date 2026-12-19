@@ -7,6 +7,7 @@
 #include "gain.h"
 #include "noise.h"
 #include "sample.h"
+#include "sounds.h"
 
 // Frames mixed per call: short enough to feed the watchdog far inside its timeout
 // and apply gains often, long enough to spread each virtual call over the block.
@@ -69,10 +70,18 @@ public:
     // 0 when off.
     int32_t gain() const { return gain_; }
     // The gain the fader would have at another level.
-    int32_t gain_at(int level) const { return on_ ? fader_gain(match_db_, level) : 0; }
+    int32_t gain_at(int level) const { return on_ ? level_gain(level) : 0; }
+    // The gain of a level, whatever the switch.
+    int32_t level_gain(int level) const { return fader_gain(match_db_, level); }
+
+protected:
+    void set_match_db(float match_db) {
+        match_db_ = match_db;
+        apply();
+    }
 
 private:
-    void apply() { gain_ = on_ ? fader_gain(match_db_, level_) : 0; }
+    void apply() { gain_ = gain_at(level_); }
 
     const char* name_;
     float match_db_;
@@ -88,10 +97,11 @@ struct FaderPage {
     uint32_t count;
 };
 
-// The pages: volumes, then animation.
+// The pages: volumes, animation, then the choice of samples.
 static constexpr uint32_t VOLUMES_PAGE = 0;
 static constexpr uint32_t ANIMATION_PAGE = 1;
-static constexpr uint32_t PAGE_COUNT = 2;
+static constexpr uint32_t SAMPLES_PAGE = 2;
+static constexpr uint32_t PAGE_COUNT = 3;
 
 // A channel in the mix, and its own fader. The mixer skips a source with gain 0.
 class Source : public Fader {
@@ -124,8 +134,9 @@ private:
     int16_t (*next_)();
 };
 
-// A sample: a loop plays all the time and restarts at its end; a stinger plays
-// once, then again after a random gap.
+// A sample from a library slot: a loop plays all the time and restarts at its end;
+// a stinger plays once, then again after a random gap. Another slot of its kind
+// can be previewed without being chosen.
 class SampleSource : public Source {
 public:
     // rate is the output rate, which is the sample's.
@@ -133,36 +144,90 @@ public:
         const LoopChannel& c,
         uint32_t rate
     )
-        : SampleSource(c.loop.file, c.level, rate, true, 0, 0) {}
+        : SampleSource(c.name, SampleKind::LOOP, c.level, rate, 0, 0) {}
 
     SampleSource(
         const StingerChannel& c,
         uint32_t rate
     )
-        : SampleSource(c.stinger.file, c.level, rate, false, c.gap_min_s, c.gap_max_s) {}
+        : SampleSource(c.name, SampleKind::STINGER, c.level, rate, c.gap_min_s, c.gap_max_s) {}
 
     void add_to(int32_t* out, uint32_t n, int32_t gain) override {
         for (uint32_t i = 0; i < n; ++i) out[i] += scale(frame(), gain);
     }
 
+    SampleKind kind() const { return kind_; }
+    // The slot the channel plays, and the one loaded now, which differs in a preview.
+    uint32_t chosen() const { return chosen_; }
+    uint32_t loaded() const { return loaded_; }
+
+    // Chooses a slot. An empty one stands for the first filled one.
+    void choose(uint32_t slot) {
+        if (!sample_slot(kind_, slot)) slot = first_filled();
+        chosen_ = slot;
+        if (slot != loaded_) resume();
+    }
+
+    // The next filled slot from slot in direction (1 or -1), or slot if there is none.
+    uint32_t next_filled(
+        uint32_t slot,
+        int direction
+    ) const {
+        for (int i = (int)slot + direction; i >= 0 && i < (int)slot_count(kind_); i += direction) {
+            if (sample_slot(kind_, i)) return i;
+        }
+        return slot;
+    }
+
+    // Plays slot from its start, once for a stinger.
+    void preview(uint32_t slot) {
+        load(slot);
+        previewing_ = true;
+        sample_.start();
+    }
+
+    // Plays the chosen slot again, as a channel of the mix.
+    void resume() {
+        load(chosen_);
+        previewing_ = false;
+        if (loop()) sample_.start();
+        else wait_ = gap_frames();
+    }
+
 private:
     SampleSource(
-        const SoundFile& file,
+        const char* name,
+        SampleKind kind,
         int default_level,
         uint32_t rate,
-        bool loop,
         uint32_t gap_min_s,
         uint32_t gap_max_s
     )
-        : Source(file.name, file.match_db, default_level),
-          sample_(file.begin, file.end, loop, rate, file.preemphasis),
-          loop_(loop), rate_(rate), gap_min_s_(gap_min_s), gap_max_s_(gap_max_s),
-          wait_(loop ? 0 : gap_frames()) {
-        if (loop) sample_.start();
+        : Source(name, 0.0f, default_level),
+          sample_(kind == SampleKind::LOOP, rate),
+          kind_(kind), rate_(rate), gap_min_s_(gap_min_s), gap_max_s_(gap_max_s) {
+        chosen_ = first_filled();
+        resume();
+    }
+
+    // 0 when every slot is empty.
+    uint32_t first_filled() const { return sample_slot(kind_, 0) ? 0 : next_filled(0, 1); }
+
+    bool loop() const { return kind_ == SampleKind::LOOP; }
+
+    void load(uint32_t slot) {
+        loaded_ = slot;
+        const SlotHeader* header = sample_slot(kind_, slot);
+        if (!header) {
+            sample_.load(nullptr, 0, 0.0f);
+            return;
+        }
+        set_match_db(header->match_db);
+        sample_.load(header->data(), header->size, header->preemphasis);
     }
 
     int32_t frame() {
-        if (loop_) return sample_.next();
+        if (loop() || previewing_) return sample_.next();
         if (!sample_.active() && wait_-- == 0) sample_.start();
         bool was_active = sample_.active();
         int32_t next = sample_.next();
@@ -177,10 +242,13 @@ private:
     }
 
     Sample sample_;
-    bool loop_;
+    const SampleKind kind_;
     uint32_t rate_;
     uint32_t gap_min_s_, gap_max_s_;
-    uint32_t wait_; // stinger: frames until the next play
+    uint32_t wait_ = 0; // stinger: frames until the next play
+    uint32_t chosen_ = 0;
+    uint32_t loaded_ = 0;
+    bool previewing_ = false;
 };
 
 class Mixer {
@@ -190,16 +258,38 @@ public:
     enum Animation { WOBBLE, WOBBLE_SPEED, FADE, FADE_MIN, ANIMATION_COUNT };
 
     // Mixes sources[0..count), each through its own fader, then through the
-    // master fader, which starts at master_level. The sources must outlive the
-    // mixer.
+    // master fader, which starts at master_level. samples are those of the sources
+    // that play a library sample. The sources must outlive the mixer.
     Mixer(
         Source* const* sources,
         uint32_t count,
+        SampleSource* const* samples,
+        uint32_t sample_count,
         int master_level
     )
-        : sources_(sources), source_count_(count), master_("MASTER VOLUME", 0.0f, master_level) {}
+        : sources_(sources), source_count_(count), samples_(samples), sample_count_(sample_count),
+          master_("MASTER VOLUME", 0.0f, master_level) {}
 
     Fader& master() { return master_; }
+
+    uint32_t sample_count() const { return sample_count_; }
+    SampleSource& sample(uint32_t i) const { return *samples_[i]; }
+
+    // Plays one slot of a sample source alone, at its set level and the master's,
+    // until end_preview().
+    void preview(
+        SampleSource& source,
+        uint32_t slot
+    ) {
+        if (previewed_ != &source) end_preview();
+        previewed_ = &source;
+        source.preview(slot);
+    }
+    void end_preview() {
+        if (previewed_) previewed_->resume();
+        previewed_ = nullptr;
+    }
+    const SampleSource* previewed() const { return previewed_; }
 
     uint32_t source_count() const { return source_count_; }
     Source& source(uint32_t i) const { return *sources_[i]; }
@@ -218,8 +308,9 @@ public:
         fader(i).set_on(on);
         if (i >= volume_count()) fader(volume_count() + ((i - volume_count()) ^ 1)).set_on(on);
     }
-    // Page p, below PAGE_COUNT.
+    // Page p, below PAGE_COUNT. The samples page counts sample sources, not faders.
     FaderPage page(uint32_t p) const {
+        if (p == SAMPLES_PAGE) return {0, sample_count_};
         if (p == VOLUMES_PAGE) return {0, volume_count()};
         return {volume_count(), ANIMATION_COUNT};
     }
@@ -248,6 +339,9 @@ private:
 
     Source* const* sources_;
     const uint32_t source_count_;
+    SampleSource* const* samples_;
+    const uint32_t sample_count_;
+    SampleSource* previewed_ = nullptr;
     Fader master_;
     Fader animation_[ANIMATION_COUNT] = {
         // Labels must fit the bar height (screen.cpp), in the characters of font.h.

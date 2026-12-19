@@ -7,7 +7,7 @@
 // docs/hardware.md.
 static constexpr uint BUTTON_PINS[] = {
     21, // POWER: key Y
-    19, // LIGHT: key X
+    19, // SAMPLES: key X
     17, // ANIMATION: key B
     15, // VOLUMES: key A
     3,  // PRESS
@@ -67,33 +67,51 @@ void Controls::poll_screen_board() {
         down = down || held_[i] > 0;
     }
     if (down) idle_polls_ = 0;
-    else if (++idle_polls_ >= LIGHT_TIMEOUT_POLLS) lit_ = false;
+    else if (++idle_polls_ >= LIGHT_TIMEOUT_POLLS && lit_) {
+        lit_ = false;
+        show(VOLUMES_PAGE); // ends a preview
+    }
 
     if (wait_release_) {
         wait_release_ = down;
         return;
     }
     if (!lit_) {
-        bool wake = down;
-        lit_ = wait_release_ = wake;
-        if (wake) page_ = VOLUMES_PAGE;
+        lit_ = wait_release_ = down;
         return;
     }
-    if (press[LIGHT]) {
-        lit_ = false;
-        wait_release_ = true;
-        return;
-    }
-    if (press[ANIMATION]) page_ = ANIMATION_PAGE;
-    if (press[VOLUMES]) page_ = VOLUMES_PAGE;
+    if (press[SAMPLES]) show(SAMPLES_PAGE);
+    if (press[ANIMATION]) show(ANIMATION_PAGE);
+    if (press[VOLUMES]) show(VOLUMES_PAGE);
+    FaderPage page = mixer_.page(page_);
     uint32_t& selected = selected_[page_];
     if (press[LEFT] && selected > 0) --selected;
-    if (press[RIGHT] && selected + 1 < page().count) ++selected;
-    uint32_t index = page().first + selected;
+    if (press[RIGHT] && selected + 1 < page.count) ++selected;
+    if (page_ == SAMPLES_PAGE) {
+        browse(press);
+        return;
+    }
+    uint32_t index = page.first + selected;
     Fader& fader = mixer_.fader(index);
     if (press[UP]) fader.set_level(fader.level() + fader.range().step);
     if (press[DOWN]) fader.set_level(fader.level() - fader.range().step);
     if (press[POWER]) mixer_.set_on(index, !fader.on());
+}
+
+void Controls::show(uint32_t page) {
+    if (page != SAMPLES_PAGE) mixer_.end_preview();
+    page_ = page;
+}
+
+void Controls::browse(const bool (&press)[BUTTON_COUNT]) {
+    SampleSource& source = mixer_.sample(selected_[SAMPLES_PAGE]);
+    // A newly entered list starts on its chosen sample.
+    bool entered = mixer_.previewed() != &source;
+    uint32_t slot = entered ? source.chosen() : source.loaded();
+    if (press[UP]) slot = source.next_filled(slot, -1);
+    if (press[DOWN]) slot = source.next_filled(slot, 1);
+    if (entered || slot != source.loaded()) mixer_.preview(source, slot);
+    if (press[POWER]) source.choose(slot);
 }
 
 void Controls::poll_bootsel() {
