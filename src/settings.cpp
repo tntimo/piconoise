@@ -6,9 +6,7 @@
 // The sectors below the last, which stays free for erratum RP2350-E10, as in the
 // SDK (pico_flash_bank_instance).
 static constexpr uint32_t STORE_OFFSET = PICO_FLASH_SIZE_BYTES - (Settings::SECTORS + 1) * FLASH_SECTOR_SIZE;
-
-// End of the firmware image, from the SDK's linker script.
-extern "C" char __flash_binary_end;
+static_assert(LIBRARY_END <= STORE_OFFSET, "the sample library reaches the settings");
 
 // 32-bit FNV-1a, with its standard offset basis and prime.
 static constexpr uint32_t HASH_START = 2166136261u;
@@ -28,7 +26,6 @@ Settings::Settings(
 )
     : mixer_(mixer), delay_frames_(SAVE_DELAY_S * rate), seed_(HASH_START) {
     static_assert(VOLUME_MAX <= UINT16_MAX && WOBBLE_SPEED_MAX_S <= UINT16_MAX && FADE_MAX_MINUTES <= UINT16_MAX);
-    hard_assert((uintptr_t)&__flash_binary_end <= XIP_BASE + STORE_OFFSET);
 
     for (uint32_t i = 0; i < mixer_.fader_count(); ++i) {
         const char* name = mixer_.fader(i).name();
@@ -88,6 +85,7 @@ Settings::State Settings::current() const {
         state.values[i] = (uint16_t)fader.value();
         if (!fader.on()) state.off |= 1u << i;
     }
+    for (uint32_t i = 0; i < mixer_.sample_count(); ++i) state.slots[i] = (uint8_t)mixer_.sample(i).chosen();
     return state;
 }
 
@@ -97,6 +95,7 @@ void Settings::restore(const State& state) {
         fader.set_value(state.values[i]);
         fader.set_on(!(state.off & (1u << i)));
     }
+    for (uint32_t i = 0; i < mixer_.sample_count(); ++i) mixer_.sample(i).choose(state.slots[i]);
 }
 
 bool Settings::update(uint32_t frames) {

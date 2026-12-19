@@ -32,9 +32,12 @@ PREEMPHASIS=${PREEMPHASIS:-0}
 # Seam crossfade, in seconds. Rain is not stationary, so a longer overlap hides
 # the seam better. It shortens a short recording's loop by the same time.
 FADE=2
-# Longest loop, in seconds, after the seam. Keeps the flash for more samples
-# (docs/requirements.md): a longer recording is cut to fit.
+# Longest loop (after the seam) and stinger, in seconds: the flash slot of each
+# holds that much (CMakeLists.txt). A longer recording is cut to fit.
 LOOP_MAX_S=60
+STINGER_MAX_S=20
+# Fade-out at the end of a cut stinger: long enough not to sound cut off.
+STINGER_FADE_S=2
 # True peak after the gain. The samples are quiet at the source: lifting them
 # fills the 16 bits (rounding noise matters less) and gives the mixer a known
 # level. The margin under full scale leaves room for the codec to overshoot.
@@ -95,6 +98,11 @@ convert() {
                 "[0]atrim=start=$FADE:end=$((LOOP_MAX_S + FADE)),asetpts=PTS-STARTPTS[a];[1]atrim=end=$FADE,asetpts=PTS-STARTPTS[b];[a][b]acrossfade=d=$FADE:c1=qsin:c2=qsin" \
                 -c:a pcm_f32le "$tmp/loop.wav"
             mv "$tmp/loop.wav" "$master"
+        elif awk -v d="$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$master")" \
+            -v max=$STINGER_MAX_S 'BEGIN {exit !(d > max)}'; then
+            ff -i "$master" -af "atrim=end=$STINGER_MAX_S,afade=t=out:st=$((STINGER_MAX_S - STINGER_FADE_S)):d=$STINGER_FADE_S" \
+                -c:a pcm_f32le "$tmp/cut.wav"
+            mv "$tmp/cut.wav" "$master"
         fi
 
         measure "$master"

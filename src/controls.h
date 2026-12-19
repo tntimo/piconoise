@@ -15,8 +15,8 @@ public:
     // Call after each mixed block, with its frame count.
     void update(uint32_t frames);
 
-    // The page to show, and the index of the selected fader on it.
-    FaderPage page() const { return mixer_.page(page_); }
+    // The page to show, and the index of the selected column on it.
+    uint32_t page() const { return page_; }
     uint32_t selected() const { return selected_[page_]; }
 
     // True while the display should be lit.
@@ -24,7 +24,7 @@ public:
 
 private:
     // In the order of the pins in controls.cpp.
-    enum Button { POWER, LIGHT, ANIMATION, VOLUMES, PRESS, UP, DOWN, LEFT, RIGHT, BUTTON_COUNT };
+    enum Button { POWER, SAMPLES, ANIMATION, VOLUMES, PRESS, UP, DOWN, LEFT, RIGHT, BUTTON_COUNT };
     enum class Mode { ALL, SAMPLES, OFF };
 
     // The mode the switches match: OFF if the master is off, SAMPLES if a
@@ -32,6 +32,9 @@ private:
     Mode mode() const;
 
     void poll_screen_board();
+    // The joystick and top key on the samples page.
+    void browse(const bool (&press)[BUTTON_COUNT]);
+    void show(uint32_t page);
     // True on a new press, and again while held, for up and down.
     bool fired(Button button);
     void poll_bootsel();

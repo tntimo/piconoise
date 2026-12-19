@@ -18,7 +18,7 @@ static constexpr uint PIN_DIN = 26;
 static constexpr uint PIN_BCK = 27; // LRCK is BCK + 1 (GP28)
 
 // Queue in normal play; it delays level changes. It must outlast a QOA frame
-// decode (about 1 ms, unmeasured), the BOOTSEL read, a screen bar and a flash
+// decode (about 1 ms, unmeasured), the BOOTSEL read, a screen update and a flash
 // page program.
 static constexpr uint32_t QUEUE_FRAMES = 2048;
 
@@ -65,21 +65,24 @@ int main() {
         FADER_COUNT + Mixer::ANIMATION_COUNT <= Settings::MAX_FADERS,
         "too many channels in tuning.h for the settings"
     );
+    static_assert(SAMPLE_COUNT <= Screen::MAX_LISTS, "too many sample channels in tuning.h for the screen");
+    static_assert(Screen::MAX_LISTS <= Settings::MAX_CHOICES);
     alignas(GeneratorSource) static unsigned char function_storage[FUNCTION_COUNT][sizeof(GeneratorSource)];
     alignas(SampleSource) static unsigned char sample_storage[SAMPLE_COUNT][sizeof(SampleSource)];
     static Source* sources[FUNCTION_COUNT + SAMPLE_COUNT];
+    static SampleSource* sample_sources[SAMPLE_COUNT];
     uint count = 0;
     uint samples = 0;
     for (uint i = 0; i < FUNCTION_COUNT; ++i) {
         sources[count++] = new (function_storage[i]) GeneratorSource(FUNCTIONS[i]);
     }
-    for (uint i = 0; i < LOOP_COUNT; ++i) {
-        sources[count++] = new (sample_storage[samples++]) SampleSource(LOOPS[i], SAMPLE_RATE);
-    }
-    for (uint i = 0; i < STINGER_COUNT; ++i) {
-        sources[count++] = new (sample_storage[samples++]) SampleSource(STINGERS[i], SAMPLE_RATE);
-    }
-    static Mixer mixer(sources, count, VOLUME_LEVEL);
+    auto add_sample = [&](const auto& channel) {
+        sample_sources[samples] = new (sample_storage[samples]) SampleSource(channel, SAMPLE_RATE);
+        sources[count++] = sample_sources[samples++];
+    };
+    for (uint i = 0; i < LOOP_COUNT; ++i) add_sample(LOOPS[i]);
+    for (uint i = 0; i < STINGER_COUNT; ++i) add_sample(STINGERS[i]);
+    static Mixer mixer(sources, count, sample_sources, samples, VOLUME_LEVEL);
     static Settings settings(mixer, SAMPLE_RATE); // restores the saved levels
     static Controls controls(mixer, SAMPLE_RATE);
     static Screen screen(mixer);

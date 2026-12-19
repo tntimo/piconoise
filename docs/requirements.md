@@ -36,7 +36,8 @@ Noise generation with the BOOTSEL button as on/off, at a constant volume.
 
 Mix QOA-encoded samples from flash with the generated noise.
 
-- Flash: the samples are embedded in the firmware image, which must fit in the 4 MB flash together with the volume sectors.- Rain loop: crossfaded at the seam, at most `LOOP_MAX_S` long (a longer recording is cut).
+- Flash: the samples are in the [sample library](#sample-library-and-selection).
+- Rain loop: crossfaded at the seam, at most `LOOP_MAX_S` long (a longer recording is cut).
 - Thunder: soft, distant rumbles at random intervals.
 - Sample preparation: `sounds/qoa/make-qoa.sh`, steps in [sounds/README.md](../sounds/README.md). The gain is applied before encoding, not in the firmware.
 - Playback rate: the rate of the samples (`rate_hz` in their `.info` file). Nothing is resampled at playback.
@@ -60,7 +61,8 @@ Use the display and its input controls. The device must keep working without the
 - Joystick left/right selects a bar, up/down changes its volume.
 - Icon legends for the four keys down the left edge, level with the keys.
 - The top key (power icon) switches the selected bar off and on, keeping its volume.
-- The second key (bulb icon) turns the display off. It also turns off after `LIGHT_TIMEOUT_S` without a press.
+- The second key (notes icon) shows the [samples](#sample-library-and-selection) page.
+- The display turns off after `LIGHT_TIMEOUT_S` without a press.
 - With the display off, a press only turns it on, showing the volumes page.
 - The third key (waves icon) shows the [animation](#animation) page. It does nothing if that page is already shown.
 - The fourth key (bars icon) shows the volumes page. It does nothing if that page is already shown.
@@ -77,6 +79,16 @@ Changes the sound only. The set and saved volumes do not change.
 - **Page:** four faders with the layout and controls of the volumes. The two faders of an effect (`WOBBLE VOLUME` and `WOBBLE CYCLE SEC`, `FADE DELTA LEVEL` and `FADE IN MINUTES`) switch on and off together, and the effect runs while `WOBBLE VOLUME` or `FADE DELTA LEVEL` is on. All four start on.
 
 Defaults and limits: [tuning.h](../src/tuning.h).
+
+## Sample library and selection
+
+- Firmware and samples are flashed separately. Flashing either leaves the saved settings alone.
+- The samples sit in fixed flash slots, one per sample: loop slots and shorter stinger slots. Layout: [CMakeLists.txt](../CMakeLists.txt).
+- A VS Code task flashes only the samples that changed.
+- Sample preparation cuts every sample to fit its slot (`LOOP_MAX_S`, `STINGER_MAX_S`).
+- A samples page, on the second key, has one list for the rain and one for the stinger, with a short name per sample.
+- The highlighted sample plays as the joystick moves over it, alone: the other channels are silent until the page is left.
+- The top key, shown as a tick on this page, confirms the highlighted sample. The choice is saved.
 
 ## Decisions
 

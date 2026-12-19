@@ -32,8 +32,15 @@ static constexpr int BAR_X = NAME_X + CHAR_H + 3;
 static constexpr int PLAYING_W = 2;
 static constexpr int BAR_RIGHT_MARGIN = PLAYING_W + 3 + Screen::FRAME_MARGIN + Screen::FRAME_LINE;
 
-// The icon of each key, top to bottom; null for an unused key, shown as "-".
-static constexpr const Icon* LEGENDS[KEY_COUNT] = {&POWER_ICON, &BULB_ICON, &WAVES_ICON, &BARS_ICON};
+// The icon of each key, top to bottom.
+static constexpr const Icon* LEGENDS[KEY_COUNT] = {&POWER_ICON, &NOTE_ICON, &WAVES_ICON, &BARS_ICON};
+
+// A list: the channel name, then one row per filled slot, each a line of text with
+// room for the frame and a gap.
+static constexpr int ROW_TOP = BAR_TOP + CHAR_H + 12;
+static constexpr int ROW_H = CHAR_H + 12;
+static constexpr uint32_t MAX_ROWS = LOOP_SLOTS > STINGER_SLOTS ? LOOP_SLOTS : STINGER_SLOTS;
+static_assert(ROW_TOP + MAX_ROWS * ROW_H <= LCD_SIZE, "too many slots for the screen");
 
 static void draw_icon(
     int x,
@@ -54,21 +61,37 @@ static void draw_centred(
     int w,
     int y,
     const char* text,
+    uint16_t color,
+    uint16_t background = BACKGROUND
+) {
+    lcd_text(x + (w - lcd_text_width(text)) / 2, y, text, color, background);
+}
+
+// The outline of a selection, or its removal in the background colour.
+static void draw_frame(
+    int x,
+    int y,
+    int w,
+    int h,
     uint16_t color
 ) {
-    lcd_text(x + (w - lcd_text_width(text)) / 2, y, text, color, BACKGROUND);
+    lcd_fill(x, y, w, Screen::FRAME_LINE, color);
+    lcd_fill(x, y + h - Screen::FRAME_LINE, w, Screen::FRAME_LINE, color);
+    lcd_fill(x, y, Screen::FRAME_LINE, h, color);
+    lcd_fill(x + w - Screen::FRAME_LINE, y, Screen::FRAME_LINE, h, color);
 }
 
 Screen::Screen(Mixer& mixer)
     : mixer_(mixer) {}
 
 void Screen::init(
-    const FaderPage& page,
+    uint32_t page,
     uint32_t selected
 ) {
     lcd_init();
     lcd_fill(0, 0, LCD_SIZE, LCD_SIZE, BACKGROUND);
-    draw_legends();
+    for (int key = 0; key < KEY_COUNT; ++key) draw_key(key, *LEGENDS[key]);
+    tick_shown_ = false;
     while (update(page, selected)) {}
     set_light(true);
 }
@@ -78,9 +101,20 @@ void Screen::set_light(bool on) {
 }
 
 bool Screen::update(
-    const FaderPage& page,
+    uint32_t page_index,
     uint32_t selected
 ) {
+    bool samples = page_index == SAMPLES_PAGE;
+    if (samples != tick_shown_) {
+        draw_key(0, samples ? TICK_ICON : *LEGENDS[0]);
+        tick_shown_ = samples;
+        // What the other kind of page drew is forgotten, so it is redrawn.
+        for (Look& look : shown_) look = {};
+        for (List& list : lists_) list = {};
+        return true;
+    }
+    if (samples) return update_lists();
+    FaderPage page = mixer_.page(page_index);
     // Columns beyond this page are forgotten, so they are redrawn on return.
     for (uint32_t i = page.count; i < MAX_BARS; ++i) shown_[i] = {};
     for (uint32_t i = 0; i < page.count; ++i) {
@@ -99,15 +133,70 @@ bool Screen::update(
     return false;
 }
 
-void Screen::draw_legends() {
-    for (int key = 0; key < KEY_COUNT; ++key) {
-        int centre = key * KEY_SPACING + KEY_SPACING / 2;
-        if (LEGENDS[key]) {
-            int size = ICON_SIZE * TEXT_SCALE;
-            draw_icon((LEGEND_W - size) / 2, centre - size / 2, *LEGENDS[key]);
-        } else {
-            draw_centred(0, LEGEND_W, centre - CHAR_H / 2, "-", TEXT);
+void Screen::draw_key(
+    int key,
+    const Icon& icon
+) {
+    int size = ICON_SIZE * TEXT_SCALE;
+    int x = (LEGEND_W - size) / 2;
+    int y = key * KEY_SPACING + (KEY_SPACING - size) / 2;
+    lcd_fill(x, y, size, size, BACKGROUND);
+    draw_icon(x, y, icon);
+}
+
+Screen::Column Screen::column(
+    uint32_t i,
+    uint32_t count,
+    bool clear
+) {
+    int w = BARS_W / (int)count;
+    int x = LEGEND_W + (int)i * w;
+    if (clear) lcd_fill(x, 0, i + 1 == count ? LCD_SIZE - x : w, LCD_SIZE, BACKGROUND);
+    return {x, w};
+}
+
+bool Screen::update_lists() {
+    for (uint32_t i = 0; i < mixer_.sample_count(); ++i) {
+        const SampleSource& source = mixer_.sample(i);
+        List now = {&source, source.chosen(), mixer_.previewed() == &source ? source.loaded() : NONE};
+        if (now == lists_[i]) continue;
+        draw_list(i, now);
+        lists_[i] = now;
+        return true;
+    }
+    return false;
+}
+
+void Screen::draw_list(
+    uint32_t i,
+    const List& look
+) {
+    const List& shown = lists_[i];
+    bool fresh = look.source != shown.source;
+    auto [x, column_w] = column(i, mixer_.sample_count(), fresh);
+    draw_centred(x, column_w, BAR_TOP, look.source->name(), look.cursor != NONE ? SELECTION : TEXT);
+
+    // The chosen sample is filled, the previewed one framed.
+    SampleKind kind = look.source->kind();
+    int y = ROW_TOP;
+    for (uint32_t slot = 0; slot < slot_count(kind); ++slot) {
+        const SlotHeader* header = sample_slot(kind, slot);
+        if (!header) continue;
+        bool changed = fresh || (slot == look.chosen) != (slot == shown.chosen)
+            || (slot == look.cursor) != (slot == shown.cursor);
+        if (!changed) {
+            y += ROW_H;
+            continue;
         }
+        int frame_x = x + FRAME_MARGIN;
+        int frame_w = column_w - 2 * FRAME_MARGIN;
+        uint16_t fill = slot == look.chosen ? LIT : BACKGROUND;
+        lcd_fill(frame_x, y, frame_w, ROW_H, fill);
+        draw_frame(frame_x, y, frame_w, ROW_H, slot == look.cursor ? SELECTION : fill);
+        draw_centred(
+            x, column_w, y + (ROW_H - CHAR_H) / 2, header->name, slot == look.chosen ? BACKGROUND : TEXT, fill
+        );
+        y += ROW_H;
     }
 }
 
@@ -116,21 +205,13 @@ void Screen::draw_bar(
     uint32_t count,
     const Look& look
 ) {
-    int column_w = BARS_W / (int)count;
-    int x = LEGEND_W + (int)i * column_w;
-    // Removes what another page left in the column, and right of the last one.
-    if (look.fader != shown_[i].fader) {
-        lcd_fill(x, 0, i + 1 == count ? LCD_SIZE - x : column_w, LCD_SIZE, BACKGROUND);
-    }
+    // Cleared when another fader was there.
+    auto [x, column_w] = column(i, count, look.fader != shown_[i].fader);
 
-    uint16_t frame = look.selected ? SELECTION : BACKGROUND;
-    int frame_x = x + FRAME_MARGIN;
-    int frame_w = column_w - 2 * FRAME_MARGIN;
-    int frame_h = FRAME_BOTTOM - FRAME_MARGIN;
-    lcd_fill(frame_x, FRAME_MARGIN, frame_w, FRAME_LINE, frame);
-    lcd_fill(frame_x, FRAME_BOTTOM - FRAME_LINE, frame_w, FRAME_LINE, frame);
-    lcd_fill(frame_x, FRAME_MARGIN, FRAME_LINE, frame_h, frame);
-    lcd_fill(frame_x + frame_w - FRAME_LINE, FRAME_MARGIN, FRAME_LINE, frame_h, frame);
+    draw_frame(
+        x + FRAME_MARGIN, FRAME_MARGIN, column_w - 2 * FRAME_MARGIN, FRAME_BOTTOM - FRAME_MARGIN,
+        look.selected ? SELECTION : BACKGROUND
+    );
 
     lcd_text_up(x + NAME_X, BAR_BOTTOM, look.fader->name(), look.selected ? SELECTION : TEXT, BACKGROUND);
 
