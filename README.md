@@ -44,17 +44,6 @@ Beside each bar, a thin line shows the volume playing now.
 
 These settings are saved. Wobble and fade start over when you power the device, or switch `MASTER VOLUME` off and on.
 
-## Status
-
-Work in progress, see the [plan](docs/plan.md).
-
-- Brown noise, a rain loop and random thunder, mixed.
-- A volume and an on/off switch for the whole mix and for each channel.
-- Animation: a wobble of the channels and a fade after switching on.
-- A choice of rain loops and thunder samples, flashed apart from the firmware.
-- Settings remembered across power cycles.
-- Optional screen and joystick, with automatic display off.
-
 ## Supported hardware
 
 - Raspberry Pi Pico 2
