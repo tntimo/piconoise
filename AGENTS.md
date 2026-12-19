@@ -1,4 +1,4 @@
-# pinoise agent rules
+# piconoise agent rules
 
 Keep code and comments short, concise and human readable. No title for a single paragraph.
 

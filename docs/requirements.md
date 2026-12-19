@@ -50,7 +50,7 @@ Mix QOA-encoded samples from flash with the generated noise.
 Buffered audio covers the pause in flash access while the volume is written. Timings are from the W25Q32RV datasheet (AC characteristics), for the 133 MHz STR / 84 MHz DTR version, typical and maximum.
 
 - Page program (tPP): 0.25 ms typical, 2 ms maximum. 4 KB sector erase (tSE): 30 ms typical, 240 ms maximum.
-- Normally keep a short queue, so a level change is heard quickly (`QUEUE_FRAMES`), and lengthen it just before an erase (`ERASE_QUEUE_FRAMES`, both in [pinoise.cpp](../src/pinoise.cpp)).
+- Normally keep a short queue, so a level change is heard quickly (`QUEUE_FRAMES`), and lengthen it just before an erase (`ERASE_QUEUE_FRAMES`, both in [piconoise.cpp](../src/piconoise.cpp)).
 - During `flash_safe_execute`, DMA must play from SRAM without relying on an interrupt handler.
 
 ## Milestone 3: display and input

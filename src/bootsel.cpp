@@ -6,7 +6,7 @@
 
 // Reads the BOOTSEL button (flash chip select pin), from raspberrypi/pico-examples
 // picoboard/button. Runs from RAM with interrupts off, for an estimated 20-40 us
-// (unmeasured), well under the queued audio (QUEUE_FRAMES in pinoise.cpp).
+// (unmeasured), well under the queued audio (QUEUE_FRAMES in piconoise.cpp).
 bool __no_inline_not_in_flash_func(bootsel_pressed)() {
     uint32_t flags = save_and_disable_interrupts();
     hw_write_masked(

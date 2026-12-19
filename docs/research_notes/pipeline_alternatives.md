@@ -1,4 +1,4 @@
-# Offline audio-asset pipeline and codec alternatives for pinoise (RP2350, QOA rain/thunder)
+# Offline audio-asset pipeline and codec alternatives for piconoise (RP2350, QOA rain/thunder)
 
 Method note: official docs were fetched where reachable. The ffmpeg-filters page is 592 KB and the fetch tool truncates it, so the `ebur128` section (20.10) could not be read from the official page. Items marked UNVERIFIED come from memory or secondary sources. Items marked MEASURED come from experiments I ran on the repo's actual source files (scripts: `exp.py`, `exp2.py`, `exp3.py` in the session scratchpad; ffmpeg and gcc are not on PATH in this environment, so scipy `resample_poly` stood in for ffmpeg's resampler and the existing `build/qoa-tools/qoaconv` ELF was run via WSL). The repo's own sample quality numbers therefore approximate, but are not identical to, the make-qoa.sh output.
 

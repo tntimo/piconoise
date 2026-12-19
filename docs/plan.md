@@ -17,7 +17,7 @@ Milestone 2 is built and heard on the device (levels still being tuned by ear). 
 - The BOOTSEL button cycles test modes: all on, the samples alone (noise off, to compare their levels), then all off. Playback starts on power-up, as last set.
 - Everything tuned by ear is in `tuning.h`, including the channels of the mix: lists of generators, loops and stingers, each with its own default level, and stingers with their own min and max gap.
 - Code is in `src/`, split by job:
-  - `pinoise.cpp`: main, builds the sources, the watchdog loop.
+  - `piconoise.cpp`: main, builds the sources, the watchdog loop.
   - `mixer.h`, `mixer.cpp`: faders, generator and sample sources, the mix. `channels.h`: the types of the channel lists.
   - `i2s_out.*`: PIO, DMA and the ring.
   - `controls.*`: joystick, keys, BOOTSEL test modes (`bootsel.cpp`).
