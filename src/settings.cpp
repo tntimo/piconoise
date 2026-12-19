@@ -85,6 +85,8 @@ Settings::State Settings::current() const {
         state.values[i] = (uint16_t)fader.value();
         if (!fader.on()) state.off |= 1u << i;
     }
+    // The master (fader 0) is saved as on, so switching it never writes flash.
+    state.off &= ~1u;
     for (uint32_t i = 0; i < mixer_.sample_count(); ++i) state.slots[i] = (uint8_t)mixer_.sample(i).chosen();
     return state;
 }
@@ -95,6 +97,7 @@ void Settings::restore(const State& state) {
         fader.set_value(state.values[i]);
         fader.set_on(!(state.off & (1u << i)));
     }
+    mixer_.master().set_on(true);
     for (uint32_t i = 0; i < mixer_.sample_count(); ++i) mixer_.sample(i).choose(state.slots[i]);
 }
 

@@ -18,7 +18,7 @@ These apply to every milestone.
 
 ### Volume persistence
 
-Applies when the volume can be changed at run time and is stored in software. On/off switches are part of the setting.
+Applies when the volume can be changed at run time and is stored in software. On/off switches are part of the setting, except the master's: it is never saved, so switching it never writes to flash, and the device always starts with it on.
 
 - The values in `tuning.h` are starting values: saved settings replace them, also after flashing new firmware. Saved settings are dropped if a fader name changes (a channel or animation fader is added, removed or renamed), or the flash is erased (`picotool erase`, then flash again).
 - A bar is saved as the value it shows, not as its level, so a changed range keeps the setting. At boot it takes the nearest level.
@@ -66,7 +66,7 @@ Use the display and its input controls. The device must keep working without the
 - With the display off, a press only turns it on, showing the volumes page.
 - The third key (waves icon) shows the [animation](#animation) page. It does nothing if that page is already shown.
 - The fourth key (bars icon) shows the volumes page. It does nothing if that page is already shown.
-- Volumes and on/off switches MUST both be saved, as in [Volume persistence](#volume-persistence).
+- Volumes and on/off switches (not the master's) MUST both be saved, as in [Volume persistence](#volume-persistence).
 
 ## Animation
 
